@@ -1,6 +1,7 @@
 import pandas as pd
 from engine import naive_string, rabin_karp
 
+
     ### evaluasi punya habib
 
 def evaluasi(df, kolom_teks, kolom_label, daftar_abusive, metode = "rk") :
@@ -10,7 +11,10 @@ def evaluasi(df, kolom_teks, kolom_label, daftar_abusive, metode = "rk") :
         if not pd.isna(kata) and str(kata).strip()
     ]
 
-    rk_index = rabin_karp.rabin_index(pola_bersih) if metode == "rk" else None
+    if metode == "rk":
+        rk_index = rabin_karp.rabin_index(pola_bersih)
+    else:
+        rk_index = None
 
     total_data = len(df)
     jumlah_benar = 0    # prediksi == label asli (1==1 / 0==0)
@@ -18,27 +22,43 @@ def evaluasi(df, kolom_teks, kolom_label, daftar_abusive, metode = "rk") :
     terdeteksi_benar = 0    # ditebak 1 dan emang aslinya 1 
 
     for idx, row in df.iterrows() :
-        teks = "" if pd.isna(row[kolom_teks]) else str(row[kolom_teks]).lower()
+        if pd.isna(row[kolom_teks]):
+            teks = ""
+        else:
+            teks = str(row[kolom_teks]).lower()
 
-        label_asli = 1 if row[kolom_label] == 1 else 0 # kl 1 brrti ketemu HS, kl 0 brrti engga
+        if row[kolom_label] == 1:
+            label_asli = 1
+        else:
+            label_asli = 0
 
-        if metode == "naive" :
+        if metode == "naive":
             hasil = naive_string(pola_bersih, teks).search()
-            prediksi = 1 if hasil else 0
-        else :
+            if hasil:
+                prediksi = 1
+            else:
+                prediksi = 0
+        else:
             prediksi = rabin_karp.rabin_karp_multi(teks, rk_index)
-
 
         if prediksi == label_asli :
             jumlah_benar += 1
 
         if prediksi == 1 :
             total_terdeteksi += 1
+
             if label_asli == 1 :
                 terdeteksi_benar += 1
 
-    akurasi = (jumlah_benar / total_data * 100) if total_data > 0 else 0
-    akurasi_deteksi = (terdeteksi_benar / total_terdeteksi * 100) if total_terdeteksi > 0 else 0
+    if total_data > 0:
+        akurasi = (jumlah_benar / total_data) * 100
+    else:
+        akurasi = 0
+
+    if total_terdeteksi > 0:
+        akurasi_deteksi = (terdeteksi_benar / total_terdeteksi) * 100
+    else:
+        akurasi_deteksi = 0
 
     return {
         "Metode" : metode.upper(),
